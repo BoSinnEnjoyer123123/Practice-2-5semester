@@ -10,6 +10,7 @@
 @media(max-width:720px){main{padding:16px}header .bar{padding:12px 16px}.summary{grid-template-columns:1fr 1fr}.summary .stat:last-child{grid-column:1/-1}.intro{display:block}.updated{text-align:left;margin-top:8px}.panel-head{flex-wrap:wrap}h1{font-size:23px}table{min-width:650px}footer{flex-direction:column}}
 
 .test-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:10px}.test-grid>div{padding:12px;border:1px solid var(--border);border-radius:8px}h3{font-size:14px;margin:0 0 4px}.test-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0}button,select{font:inherit;font-size:12px;border:1px solid #46668a;border-radius:5px;padding:7px 10px;background:#203d5c;color:var(--text)}button{cursor:pointer}button:hover:not(:disabled){background:#2a527b}button:disabled{opacity:.45;cursor:default}button.secondary,select{background:#162437}button:focus-visible,select:focus-visible{outline:2px solid var(--blue);outline-offset:2px}@media(max-width:720px){.test-grid{grid-template-columns:1fr}}
+.test-row{background:#172a3d}.test-row td:first-child{box-shadow:inset 3px 0 #7db7ff}.test-row.just-written{background:#173c36}.test-row.just-written td:first-child{box-shadow:inset 3px 0 #65d6ab}.test-marker{display:block;color:#a0b0c4;font:11px "Segoe UI",Arial,sans-serif;margin-top:3px}.just-written .test-marker{color:#65d6ab}
 </style>
 </head>
 <body>
@@ -25,7 +26,7 @@
 <section class="panel"><div class="panel-head"><div class="source-title"><span class="source-icon file-icon" aria-hidden="true">{ }</span><div><h2>JSON / Файловое хранилище</h2><div class="sub"><span id="file-source">Файл events.json в репозитории</span></div></div></div><span class="pill">HTTP / JSON</span></div><div class="scroll"><table><thead><tr><th scope="col">Дата и время (UTC)</th><th scope="col">Источник</th><th scope="col">Уровень</th><th scope="col">Сообщение</th></tr></thead><tbody><tr><td colspan="4">Загрузка…</td></tr></tbody></table></div></section>
 <section class="panel schema"><h2>Тестирование хранилищ</h2>
 <div class="test-grid">
-<div><h3>PostgreSQL</h3><p class="sub">Изменение выделенной учебной записи в log_events.</p><div class="test-actions"><label for="db-level">Уровень:</label><select id="db-level"><option value="info">INFO</option><option value="warning">WARNING</option><option value="error">ERROR</option></select><button id="db-write">Записать в БД</button></div><p class="sub" id="db-result" role="status">Готово к тестированию</p></div>
+<div><h3>PostgreSQL</h3><p class="sub">Изменяется строка practice2/test в таблице log_events. Новая строка не создаётся.</p><div class="test-actions"><label for="db-level">Уровень:</label><select id="db-level"><option value="info">INFO</option><option value="warning">WARNING</option><option value="error">ERROR</option></select><button id="db-write">Изменить в БД</button></div><p class="sub" id="db-result" role="status">Готово к тестированию</p></div>
 <div><h3>JSON-файл</h3><p class="sub">Добавьте событие и сохраните файл на компьютер; откройте его для проверки.</p><div class="test-actions"><button id="file-add" disabled>Добавить событие</button><button id="file-save" disabled>Сохранить JSON</button><button id="file-open">Открыть JSON</button><input id="file-input" type="file" accept=".json,application/json" hidden><button id="file-reset" class="secondary">Файл сайта</button></div><p class="sub" id="file-result" role="status">Источник: events.json на сайте</p></div>
 </div></section>
 <section class="panel schema"><h2>Связи реляционной модели · 3НФ</h2><div class="schema-flow"><div class="chain"><span class="node">devices</span><span class="link">1 → N</span><span class="node">log_events</span><span class="link">1 → N</span><span class="node">analysis_results</span></div><div class="chain"><span class="node">devices</span><span class="link">1 → N</span><span class="node">telemetry</span><span class="link">N ← 1</span><span class="node lookup">metric_types</span></div></div><p class="sub">Единицы измерения вынесены в отдельный справочник metric_types.</p></section>
@@ -39,6 +40,8 @@ const levels = ['debug','info','notice','warning','error','critical','alert','em
 const bodies = document.querySelectorAll('tbody');
 const byId = id => document.getElementById(id);
 let fileRows = null;
+let dbRows = null;
+let highlightedUntil = 0;
 let localMode = false;
 let fileVersion = 0;
 let dbWriting = false;
@@ -58,6 +61,7 @@ function validateRows(rows) {
     return rows;
 }
 function render(source, rows) {
+    if (source === 'db') dbRows = rows;
     const body = bodies[source === 'db' ? 0 : 1];
     const status = document.getElementById(source + '-status');
     const count = document.getElementById(source + '-count');
@@ -71,10 +75,21 @@ function render(source, rows) {
     }
     for (const row of rows) {
         const tr = document.createElement('tr');
+        if (source === 'db' && row.source === 'practice2/test') {
+            tr.classList.add('test-row');
+            if (Date.now() < highlightedUntil) tr.classList.add('just-written');
+        }
         const date = new Date(row.occurred_at);
         const time = Number.isNaN(date.getTime()) ? String(row.occurred_at) : date.toLocaleString('ru-RU', {timeZone:'UTC', hour12:false});
         tr.insertCell().textContent = time;
-        tr.insertCell().textContent = row.source;
+        const sourceCell = tr.insertCell();
+        sourceCell.textContent = row.source;
+        if (source === 'db' && row.source === 'practice2/test') {
+            const marker = document.createElement('span');
+            marker.className = 'test-marker';
+            marker.textContent = Date.now() < highlightedUntil ? 'Обновлено' : 'Тестовая запись';
+            sourceCell.append(marker);
+        }
         const level = document.createElement('span');
         level.className = 'level ' + (levels.includes(row.severity) ? row.severity : 'unknown');
         level.textContent = row.severity;
@@ -91,6 +106,10 @@ function fail(source, error) {
     const status = document.getElementById(source + '-status');
     status.className = 'status fail';
     status.textContent = 'Ошибка: ' + error.message;
+    if (source === 'db' && dbRows !== null) {
+        status.textContent += ' · показаны последние полученные данные';
+        return;
+    }
     document.getElementById(source + '-count').textContent = '—';
     const tr = document.createElement('tr');
     const td = tr.insertCell();
@@ -142,7 +161,11 @@ byId('db-write').addEventListener('click', async () => {
         if (!res.ok) { const details = await res.json().catch(() => ({})); throw new Error('HTTP ' + res.status + (details.message ? ': ' + details.message : '')); }
         const rows = await res.json();
         if (!Array.isArray(rows) || rows.length !== 1 || rows[0].id !== testId || rows[0].severity !== severity || rows[0].message !== message) throw new Error('Запись не подтверждена');
-        byId('db-result').textContent = 'Запись подтверждена PostgreSQL: ' + severity.toUpperCase();
+        highlightedUntil = Date.now() + 30000;
+        if (dbRows && dbRows.some(row => row.id === testId)) {
+            render('db', dbRows.map(row => row.id === testId ? {...row, ...rows[0]} : row));
+        }
+        byId('db-result').textContent = 'PostgreSQL подтвердил изменение строки practice2/test: ' + severity.toUpperCase();
     } catch (error) {
         byId('db-result').textContent = error.name === 'AbortError' ? 'Ответ не получен за 30 секунд. Проверьте текущий уровень в таблице.' : 'Ошибка записи: ' + error.message;
     } finally {
