@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Журнал событий — Практическая работа 2</title>
+<style>
+*{box-sizing:border-box}body{font:16px Arial,sans-serif;background:#f4f6f8;color:#202b38;margin:0}main{max-width:1050px;margin:24px auto;padding:0 24px}h1{font-size:28px;margin:0 0 8px}h2{font-size:20px;margin:0 0 8px}p{color:#56616c;margin:6px 0 14px}section{background:white;border:1px solid #d6dce2;padding:16px;border-radius:8px;margin:14px 0}table{border-collapse:collapse;width:100%;font-size:15px}td,th{text-align:left;padding:9px;border-bottom:1px solid #e3e7eb}th{background:#edf1f5}td:first-child{white-space:nowrap}td:nth-child(3){font-family:monospace}small{color:#56616c}.scroll{overflow-x:auto}code{font-size:14px}
+</style></head><body><main>
+<h1>Журнал событий ИТ-инфраструктуры</h1><p>Практическая работа № 2 — способы хранения данных</p>
+<section><h2>PostgreSQL (Supabase)</h2><p>Реляционная база данных · таблица log_events<br>%%DB_STATUS%%</p><div class="scroll"><table><thead><tr><th>Дата и время (UTC)</th><th>Источник</th><th>Уровень</th><th>Сообщение</th></tr></thead><tbody>%%DB_ROWS%%</tbody></table></div></section>
+<section><h2>JSON — файловое хранилище</h2><p>Локальный файл events.json<br>%%FILE_STATUS%%</p><div class="scroll"><table><thead><tr><th>Дата и время (UTC)</th><th>Источник</th><th>Уровень</th><th>Сообщение</th></tr></thead><tbody>%%FILE_ROWS%%</tbody></table></div></section>
+<section><h2>Реляционная схема (3НФ)</h2><p><code>devices (1) → (N) log_events (1) → (N) analysis_results<br>devices (1) → (N) telemetry (N) ← (1) metric_types</code></p><p>Единицы измерения хранятся в справочнике metric_types, а не дублируются в telemetry.</p></section>
+<small>Данные учебные. Время получения: %%TIME%%.</small>
+</main></body></html>

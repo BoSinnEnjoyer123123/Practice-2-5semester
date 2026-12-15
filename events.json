@@ -1,0 +1,20 @@
+[
+  {
+    "occurred_at": "2026-12-15T09:03:00Z",
+    "severity": "info",
+    "source": "file/windows",
+    "message": "Выполнена резервная копия"
+  },
+  {
+    "occurred_at": "2026-12-15T09:04:00Z",
+    "severity": "warning",
+    "source": "file/linux",
+    "message": "Мало свободного места на диске"
+  },
+  {
+    "occurred_at": "2026-12-15T09:05:00Z",
+    "severity": "error",
+    "source": "file/keenetic",
+    "message": "Потеряно соединение с сетью"
+  }
+]
