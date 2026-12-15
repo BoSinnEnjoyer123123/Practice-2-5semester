@@ -135,16 +135,16 @@ byId('db-write').addEventListener('click', async () => {
     byId('db-write').disabled = true;
     byId('db-result').textContent = 'Запись в PostgreSQL…';
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 10000);
+    const timer = setTimeout(() => controller.abort(), 30000);
     try {
-        const endpoint = url.split('?')[0] + '?id=eq.' + testId + '&select=id,occurred_at,severity,source,message';
-        const res = await fetch(endpoint, {method:'PATCH',headers:{apikey:key,'Content-Type':'application/json',Prefer:'return=representation'},body:JSON.stringify({severity,message}),signal:controller.signal});
-        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const endpoint = new URL('./rpc/practice2_set_test_level', url.split('?')[0]).href;
+        const res = await fetch(endpoint, {method:'POST',headers:{apikey:key,'Content-Type':'application/json'},body:JSON.stringify({p_severity:severity}),signal:controller.signal});
+        if (!res.ok) { const details = await res.json().catch(() => ({})); throw new Error('HTTP ' + res.status + (details.message ? ': ' + details.message : '')); }
         const rows = await res.json();
         if (!Array.isArray(rows) || rows.length !== 1 || rows[0].id !== testId || rows[0].severity !== severity || rows[0].message !== message) throw new Error('Запись не подтверждена');
         byId('db-result').textContent = 'Запись подтверждена PostgreSQL: ' + severity.toUpperCase();
     } catch (error) {
-        byId('db-result').textContent = 'Ошибка записи: ' + error.message;
+        byId('db-result').textContent = error.name === 'AbortError' ? 'Ответ не получен за 30 секунд. Проверьте текущий уровень в таблице.' : 'Ошибка записи: ' + error.message;
     } finally {
         clearTimeout(timer);
         dbWriting = false;
